@@ -1,32 +1,27 @@
 import { Link, usePathname } from 'expo-router';
-import { type PropsWithChildren } from 'react';
-import { Platform, Pressable, type PressableProps, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, type PropsWithChildren } from 'react';
+import { Animated, Easing, Platform, Pressable, type PressableProps, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Brand } from '@/components/Brand';
-import { features, mainDestinations } from '@/navigation/destinations';
+import { useMotionPreference, usePressMotion } from '@/components/motion';
+import { RouteTransition } from '@/components/RouteTransition';
 import { useLayoutDimensions } from '@/components/useLayoutDimensions';
+import { selectionFeedback } from '@/lib/feedback';
+import { features, mainDestinations } from '@/navigation/destinations';
+import { brand, forest, radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/theme';
 
 type Destination = (typeof mainDestinations)[number] | (typeof features)[number];
 
 function Navigation({ desktop }: { desktop: boolean }) {
   const pathname = usePathname();
-  const { colors } = useTheme();
 
-  function item({ href, label, icon: Icon }: Destination) {
-    const active = pathname === href;
-    const color = active ? colors.accent : colors.muted;
+  function item(destination: Destination) {
+    const active = pathname === destination.href;
 
     return (
-      <Link key={href} href={href} asChild>
-        <TextLink
-          label={label}
-          active={active}
-          desktop={desktop}
-          color={color}
-          background={active ? colors.soft : 'transparent'}
-          Icon={Icon}
-        />
+      <Link key={destination.href} href={destination.href} asChild>
+        <NavigationItem destination={destination} active={active} desktop={desktop} />
       </Link>
     );
   }
@@ -35,8 +30,8 @@ function Navigation({ desktop }: { desktop: boolean }) {
     <View role="navigation" aria-label="Main navigation" style={desktop ? styles.menu : styles.tabs}>
       {mainDestinations.map(item)}
       {desktop && (
-        <View style={[styles.featureMenu, { borderTopColor: colors.border }]}>
-          <Text style={[styles.menuTitle, { color: colors.muted }]}>Tools</Text>
+        <View style={styles.toolMenu}>
+          <Text style={[type.caption, styles.menuTitle]}>TOOLS</Text>
           {features.map(item)}
         </View>
       )}
@@ -44,25 +39,58 @@ function Navigation({ desktop }: { desktop: boolean }) {
   );
 }
 
-function TextLink({
-  label, active, desktop, color, background, Icon, ...props
-}: PressableProps & {
-  label: string; active: boolean; desktop: boolean; color: string; background: string; Icon: Destination['icon'];
-}) {
+function NavigationItem({
+  destination, active, desktop, ...props
+}: PressableProps & { destination: Destination; active: boolean; desktop: boolean }) {
+  const { colors } = useTheme();
+  const reduced = useMotionPreference();
+  const { scale, setPressed } = usePressMotion();
+  const selected = useRef(new Animated.Value(active ? 1 : 0)).current;
+  const { label, icon: Icon } = destination;
+  const ink = desktop ? (active ? brand.champagne : forest.muted)
+    : active ? colors.accent : colors.muted;
+
+  useEffect(() => {
+    if (reduced !== false) {
+      selected.setValue(active ? 1 : 0);
+      return;
+    }
+    const animation = Animated.timing(selected, {
+      toValue: active ? 1 : 0, duration: 150, easing: Easing.out(Easing.cubic),
+      useNativeDriver: Platform.OS !== 'web', isInteraction: false,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [active, reduced, selected]);
+
   return (
     <Pressable
       {...props}
       accessibilityRole="link"
       accessibilityLabel={label}
       accessibilityState={{ selected: active }}
+      onPressIn={() => {
+        setPressed(true);
+        if (!active) selectionFeedback();
+      }}
+      onPressOut={() => setPressed(false)}
       aria-current={active ? 'page' : undefined}
       style={({ pressed }) => [
         styles.navLink, desktop ? styles.navDesktop : styles.navCompact,
-        { backgroundColor: background, opacity: pressed ? 0.72 : 1 },
+        { backgroundColor: desktop
+          ? (active || pressed ? forest.hover : 'transparent')
+          : (pressed ? colors.inset : 'transparent') },
       ]}
     >
-      <Icon size={18} color={color} />
-      <Text style={{ color, fontSize: desktop ? 14 : 12, fontWeight: active ? '800' : '600' }}>
+      <Animated.View aria-hidden style={[
+        styles.activeLine, desktop && styles.desktopActiveLine,
+        { opacity: selected, backgroundColor: desktop ? brand.champagne : colors.gold },
+      ]} />
+      <Animated.View style={[styles.navIcon, { transform: [{ scale }] }]}>
+        <Icon size={desktop ? 18 : 20} color={ink} strokeWidth={active ? 2.15 : 1.75} />
+      </Animated.View>
+      <Text style={{ color: desktop ? (active ? brand.ivory : forest.muted) : ink,
+        fontSize: desktop ? 14 : 11, fontWeight: active ? '700' : '500' }}>
         {label}
       </Text>
     </Pressable>
@@ -72,27 +100,38 @@ function TextLink({
 export function AppShell({ children }: PropsWithChildren) {
   const { colors } = useTheme();
   const { width } = useLayoutDimensions();
-  const desktop = Platform.OS === 'web' && width >= 900;
+  const desktop = Platform.OS === 'web' && width >= 960;
+  const pathname = usePathname();
+  const current = [...mainDestinations, ...features].find(({ href }) => href === pathname);
 
   return (
-    <SafeAreaView style={[styles.shell, { backgroundColor: colors.background, flexDirection: desktop ? 'row' : 'column' }]}>
-      {desktop ? (
-        <ScrollView style={[styles.sidebar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={[
+      styles.shell, { backgroundColor: colors.background, flexDirection: desktop ? 'row' : 'column' },
+    ]}>
+      {desktop && (
+        <ScrollView style={styles.sidebar}>
           <View style={styles.sidebarInner}>
-            <Brand />
+            <View style={styles.sidebarBrand}><Brand inverse /></View>
             <Navigation desktop />
           </View>
         </ScrollView>
-      ) : (
-        <View style={[styles.topBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Brand />
-        </View>
       )}
-      <View style={styles.main} role="main">{children}</View>
-      {!desktop && (
-        <View style={[styles.bottomBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Navigation desktop={false} />
+      <View style={styles.main}>
+        <View style={[styles.topBar, desktop && styles.desktopTopBar, { borderColor: colors.border }]}>
+          {desktop
+            ? <Text style={[styles.routeLabel, { color: colors.text }]}>{current?.label ?? 'LowCost'}</Text>
+            : <Brand />}
         </View>
+        <View style={styles.main} role="main">
+          <RouteTransition>{children}</RouteTransition>
+        </View>
+      </View>
+      {!desktop && (
+        <SafeAreaView edges={['bottom']} style={styles.bottomBar}>
+          <View style={[styles.dock, { backgroundColor: colors.surface, borderColor: colors.border, boxShadow: colors.navShadow }]}>
+            <Navigation desktop={false} />
+          </View>
+        </SafeAreaView>
       )}
     </SafeAreaView>
   );
@@ -101,15 +140,22 @@ export function AppShell({ children }: PropsWithChildren) {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   main: { flex: 1, minWidth: 0 },
-  sidebar: { flexGrow: 0, width: 226, borderRightWidth: 1 },
-  sidebarInner: { paddingHorizontal: 18, paddingVertical: 28, gap: 32 },
-  topBar: { paddingHorizontal: 20, paddingVertical: 10, borderBottomWidth: 1 },
-  bottomBar: { borderTopWidth: 1, paddingHorizontal: 8, paddingVertical: 4 },
-  menu: { gap: 4 },
-  featureMenu: { borderTopWidth: 1, marginTop: 16, paddingTop: 16, gap: 4 },
-  menuTitle: { fontSize: 12, fontWeight: '700', paddingHorizontal: 12, marginBottom: 4 },
-  tabs: { flexDirection: 'row', gap: 4 },
-  navLink: { minHeight: 48, borderRadius: 12, alignItems: 'center', gap: 6 },
-  navDesktop: { flexDirection: 'row', paddingHorizontal: 12, gap: 12 },
-  navCompact: { flex: 1, justifyContent: 'center', paddingVertical: 4 },
+  sidebar: { flexGrow: 0, width: 217, backgroundColor: forest.base },
+  sidebarInner: { paddingHorizontal: 16, paddingVertical: 26, gap: space.xl },
+  sidebarBrand: { paddingHorizontal: 10, paddingBottom: space.xl, borderBottomWidth: 1, borderBottomColor: forest.border },
+  topBar: { minHeight: 56, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: space.sm },
+  desktopTopBar: { minHeight: 66, paddingHorizontal: 36, borderBottomWidth: 1 },
+  routeLabel: { fontSize: 15, fontWeight: '700', width: '100%', maxWidth: 1220, alignSelf: 'center' },
+  bottomBar: { paddingTop: 0 },
+  dock: { width: '100%', alignSelf: 'center', paddingHorizontal: 12, paddingTop: 2, borderTopWidth: 1 },
+  menu: { gap: space.xs },
+  toolMenu: { borderTopWidth: 1, borderColor: forest.border, marginTop: space.lg, paddingTop: space.lg, gap: space.xs },
+  menuTitle: { color: forest.muted, paddingHorizontal: space.md, marginBottom: space.xs },
+  tabs: { flexDirection: 'row', gap: space.xs, maxWidth: 540, width: '100%', alignSelf: 'center' },
+  navLink: { minHeight: 48, borderRadius: radius.control, alignItems: 'center' },
+  navDesktop: { flexDirection: 'row', paddingHorizontal: space.md, gap: space.sm },
+  navCompact: { flex: 1, minWidth: 0, justifyContent: 'center', paddingVertical: space.xs, gap: 2 },
+  activeLine: { position: 'absolute', top: 0, alignSelf: 'center', width: 18, height: 2, borderRadius: 2 },
+  desktopActiveLine: { left: 0, top: 12, width: 2, height: 22 },
+  navIcon: { minWidth: 27, height: 22, alignItems: 'center', justifyContent: 'center' },
 });

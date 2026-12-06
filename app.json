@@ -11,12 +11,35 @@
     "scheme": "lowcost",
     "plugins": [
       "expo-router",
-      "expo-system-ui"
+      "expo-system-ui",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F7F5EF",
+          "image": "./assets/brand/splash-light.png",
+          "imageWidth": 96,
+          "resizeMode": "contain",
+          "dark": {
+            "backgroundColor": "#0B1915",
+            "image": "./assets/brand/splash-dark.png"
+          }
+        }
+      ]
     ],
     "web": {
       "bundler": "metro",
-      "output": "static"
+      "output": "static",
+      "favicon": "./assets/brand/favicon.png"
     },
-    "userInterfaceStyle": "automatic"
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/brand/app-icon.png",
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/brand/android-adaptive-foreground.png",
+        "backgroundImage": "./assets/brand/android-adaptive-background.png",
+        "monochromeImage": "./assets/brand/android-adaptive-monochrome.png",
+        "backgroundColor": "#092B23"
+      }
+    }
   }
 }

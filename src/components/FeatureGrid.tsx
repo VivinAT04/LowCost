@@ -1,74 +1,62 @@
 import { Link } from 'expo-router';
 import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { features, type Feature } from '@/navigation/destinations';
+import { StyleSheet, Text, View } from 'react-native';
+import { LinkSurface } from '@/components/LinkSurface';
+import { Entrance } from '@/components/motion';
 import { useLayoutDimensions } from '@/components/useLayoutDimensions';
+import { features, type Feature } from '@/navigation/destinations';
+import { radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/theme';
 
 export function FeatureBadge({ feature }: { feature: Feature }) {
   const { colors } = useTheme();
 
   return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+    <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
       style={[styles.badge, { backgroundColor: colors[feature.background] }]}>
-      <feature.icon color={colors[feature.color]} size={22} />
+      <feature.icon color={colors[feature.color]} size={20} strokeWidth={1.75} />
     </View>
   );
 }
 
-export function FeatureGrid() {
+export function FeatureGrid({ directory = false }: { directory?: boolean }) {
   const { colors } = useTheme();
   const { width, fontScale } = useLayoutDimensions();
-  const columns = width >= 1220 && fontScale <= 1.25 ? 4 : width >= 600 && fontScale <= 1.6 ? 2 : 1;
-
-  const compact = columns === 1;
+  const oneColumn = width < 310 || fontScale > 1.35;
 
   return (
     <View style={styles.grid}>
-      {features.map((feature) => (
-        <View key={feature.href} style={[styles.cell, { width: `${100 / columns}%` }]}>
+      {features.map((feature, index) => (
+        <Entrance key={feature.href} delay={index * 28} style={[styles.cell, oneColumn && styles.fullCell]}>
           <Link href={feature.href} asChild>
-            <Pressable
-              accessibilityRole="link"
+            <LinkSurface
               accessibilityLabel={feature.label}
-              accessibilityHint={feature.description}
-              style={StyleSheet.flatten([
-                styles.card,
-                compact && styles.compactCard,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                },
-              ])}
+              accessibilityHint={directory ? feature.details : feature.description}
+              style={StyleSheet.flatten([styles.card, { borderTopColor: colors[feature.color] }])}
             >
-              {compact ? <FeatureBadge feature={feature} /> : (
-                <View style={styles.cardTop}>
-                  <FeatureBadge feature={feature} />
-                  <ArrowUpRight size={18} color={colors.muted} />
-                </View>
-              )}
-              <View style={[styles.cardCopy, compact && styles.compactCopy]}>
-                <Text style={[styles.label, { color: colors.text }]}>{feature.label}</Text>
-                <Text style={[styles.description, { color: colors.muted }]}>{feature.description}</Text>
+              <View style={styles.cardTop}>
+                <FeatureBadge feature={feature} />
+                <ArrowUpRight size={16} color={colors[feature.color]} strokeWidth={1.7} />
               </View>
-              {compact && <ArrowUpRight size={18} color={colors.muted} />}
-            </Pressable>
+              <View style={styles.cardCopy}>
+                <Text style={[type.label, { color: colors.text }]}>{feature.label}</Text>
+                <Text style={[type.small, { color: colors.muted }]}>{directory ? feature.details : feature.description}</Text>
+              </View>
+            </LinkSurface>
           </Link>
-        </View>
+        </Entrance>
       ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', margin: -6 },
-  cell: { padding: 6 },
-  card: { flex: 1, padding: 16, borderRadius: 16, borderWidth: 1, gap: 14, minHeight: 112 },
-  compactCard: { flexDirection: 'row', alignItems: 'center', minHeight: 78, padding: 12, gap: 12 },
-  compactCopy: { flex: 1 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', margin: -5 },
+  cell: { padding: 5, width: '50%' },
+  fullCell: { width: '100%' },
+  card: { flex: 1, minHeight: 106, paddingVertical: 10, paddingHorizontal: 12, gap: space.sm,
+    borderRadius: radius.card, borderWidth: 1, borderTopWidth: 2 },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  badge: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  cardCopy: { gap: 4 },
-  label: { fontSize: 17, fontWeight: '800' },
-  description: { fontSize: 14, lineHeight: 21 },
+  cardCopy: { gap: 2 },
+  badge: { width: 33, height: 33, borderRadius: radius.icon, alignItems: 'center', justifyContent: 'center' },
 });

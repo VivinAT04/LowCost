@@ -20,7 +20,7 @@ test('desktop sidebar and home cards reach all four tools', async ({ page }) => 
     await expect(main.getByRole('heading', { name, level: 1 })).toBeVisible();
     await expect(sidebar.getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
     await main.getByRole('button', { name: 'Back' }).click();
-    await expect(main.getByRole('heading', { name: 'Never pay more than you need to.' })).toBeVisible();
+    await expect(main.getByRole('heading', { name: 'Live more. Spend less.' })).toBeVisible();
   }
 });
 
@@ -28,7 +28,7 @@ test('all eight routes load directly and survive refresh', async ({ page }) => {
   const runtimeErrors: string[] = [];
   page.on('pageerror', (error) => runtimeErrors.push(error.message));
   const pages = [
-    ['Never pay more than you need to.', '/'], ['Explore', '/explore'],
+    ['Live more. Spend less.', '/'], ['Explore', '/explore'],
     ['Saved', '/saved'], ['Settings', '/settings'], ...features,
   ];
 
@@ -77,12 +77,12 @@ test('theme follows the system and manual choices last for the session', async (
   const system = appearance.getByRole('button', { name: 'System' });
   const heading = page.getByRole('heading', { level: 1 });
   await expect(system).toHaveAttribute('aria-pressed', 'true');
-  await expect(heading).toHaveCSS('color', 'rgb(241, 248, 243)');
+  await expect(heading).toHaveCSS('color', 'rgb(247, 245, 239)');
 
   await appearance.getByRole('button', { name: 'Light' }).press('Space');
-  await expect(heading).toHaveCSS('color', 'rgb(20, 42, 35)');
+  await expect(heading).toHaveCSS('color', 'rgb(9, 43, 35)');
   await appearance.getByRole('button', { name: 'Dark' }).click();
-  await expect(heading).toHaveCSS('color', 'rgb(241, 248, 243)');
+  await expect(heading).toHaveCSS('color', 'rgb(247, 245, 239)');
 
   const nav = page.getByRole('navigation');
   await nav.getByRole('link', { name: 'Saved' }).click();
@@ -91,5 +91,5 @@ test('theme follows the system and manual choices last for the session', async (
   await page.reload();
   await expect(system).toHaveAttribute('aria-pressed', 'true');
   await page.emulateMedia({ colorScheme: 'light' });
-  await expect(heading).toHaveCSS('color', 'rgb(20, 42, 35)');
+  await expect(heading).toHaveCSS('color', 'rgb(9, 43, 35)');
 });

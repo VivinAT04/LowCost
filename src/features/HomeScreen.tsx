@@ -1,87 +1,132 @@
-import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
-import Globe2 from 'lucide-react-native/icons/globe-2';
-import Wallet from 'lucide-react-native/icons/wallet';
+import ArrowRight from 'lucide-react-native/icons/arrow-right';
+import { Link } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { Monogram } from '@/components/Brand';
 import { FeatureGrid } from '@/components/FeatureGrid';
-import { Page } from '@/components/Page';
+import { LinkSurface } from '@/components/LinkSurface';
+import { Page, SectionHeading } from '@/components/Page';
 import { useLayoutDimensions } from '@/components/useLayoutDimensions';
+import { brand, forest, radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/theme';
 
-export default function HomeScreen() {
+const savings = [
+  { label: 'Confirmed', value: 'None recorded' },
+  { label: 'Potential', value: 'Unavailable' },
+] as const;
+
+function SavingsDashboard() {
   const { colors } = useTheme();
-  const { width, fontScale } = useLayoutDimensions();
-  const showArtwork = width >= 720 && fontScale <= 1.25;
 
   return (
-    <Page>
-      <View style={[styles.hero, { padding: showArtwork ? 36 : 24 }]}>
-        <View style={styles.heroCopy}>
-          <Text accessibilityRole="header" role="heading" aria-level={1}
-            style={[styles.title, { fontSize: showArtwork ? 44 : 32 }]}>
-            Never pay more than you need to.
-          </Text>
-          <Text style={styles.intro}>
-            Compare prices, find parking, spot scams and discover free alternatives in one place.
-          </Text>
+    <View style={[styles.ledger, { backgroundColor: colors.raised, borderColor: colors.border }]}>
+      <View style={styles.ledgerTitle}>
+        <SectionHeading>Your savings</SectionHeading>
+        <Link href="/saved" asChild>
+          <LinkSurface kind="action" accessibilityLabel="View saved items" style={styles.savedLink}>
+            <Text style={[type.small, styles.savedText, { color: colors.accent }]}>Saved</Text>
+            <ArrowRight size={14} color={colors.accent} />
+          </LinkSurface>
+        </Link>
+      </View>
+      <View style={[styles.metrics, { borderColor: colors.border }]}>
+        {savings.map(({ label, value }) => (
+          <View key={label} style={styles.metric}>
+            <Text style={[type.small, { color: colors.muted }]}>{label}</Text>
+            <Text style={[type.label, { color: colors.text }]}>{value}</Text>
+          </View>
+        ))}
+      </View>
+      <Text style={[type.small, { color: colors.muted }]}>Tracking is unavailable in this preview.</Text>
+    </View>
+  );
+}
+
+export default function HomeScreen() {
+  const { colors, isDark } = useTheme();
+  const { width, fontScale } = useLayoutDimensions();
+  const wide = width >= 1080 && fontScale <= 1.3;
+  const showMark = width >= 365 && fontScale <= 1.2;
+
+  return (
+    <Page compact>
+      <View style={[styles.hero, wide && styles.heroWide]}>
+        <View aria-hidden pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <Svg width="100%" height="100%">
+            <Defs>
+              <LinearGradient id="lowcost-home-forest" x1="0" y1="1" x2="1" y2="0">
+                <Stop offset="0" stopColor={brand.forest} />
+                <Stop offset="1" stopColor={isDark ? '#1D382C' : '#274D3B'} />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#lowcost-home-forest)" />
+          </Svg>
         </View>
-        {showArtwork && (
-          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.artwork}>
-            <View style={styles.ring} />
-            <View style={styles.innerRing} />
-            <View style={styles.artTile}>
-              <ArrowUpRight size={72} strokeWidth={1.5} color="#104B39" />
+        {showMark && (
+          <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+            pointerEvents="none" style={[styles.medallion, wide && styles.medallionWide]}>
+            <View style={styles.ring}>
+              <Monogram size={wide ? 116 : 68} color={brand.champagne} />
             </View>
           </View>
         )}
-      </View>
-      <View style={styles.section}>
-        <Text accessibilityRole="header" role="heading" aria-level={2}
-          style={[styles.sectionTitle, { color: colors.text }]}>
-          Explore the tools
-        </Text>
-        <FeatureGrid />
-      </View>
-      <View style={[styles.savings, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <View style={[styles.icon, { backgroundColor: colors.soft }]}>
-          <Wallet size={21} color={colors.accent} />
-        </View>
-        <View style={styles.savingsCopy}>
-          <Text accessibilityRole="header" role="heading" aria-level={2}
-            style={[styles.savingsTitle, { color: colors.text }]}>
-            Your savings
+        <View style={styles.heroText}>
+          <Text style={[type.caption, styles.heroLabel]}>FREE TO USE</Text>
+          <Text accessibilityRole="header" role="heading" aria-level={1} accessibilityLabel="Live more. Spend less."
+            style={[wide ? type.display : type.title, styles.heroTitle]}>
+            {wide ? 'Live more. Spend less.' : 'Live more.\nSpend less.'}
           </Text>
-          <Text style={[styles.note, { color: colors.muted }]}>Start discovering ways to save.</Text>
+          <Text style={[type.small, styles.heroDescription]}>
+            Make smarter everyday choices, without a subscription.
+          </Text>
         </View>
       </View>
-      <View style={styles.coverage}>
-        <Globe2 size={17} color={colors.accent} />
-        <Text style={[styles.coverageText, styles.note, { color: colors.muted }]}>
-          Built for the UK. Live prices, parking coverage and checks are unavailable in this preview.
-        </Text>
+      <View style={[styles.dashboard, wide && styles.dashboardWide]}>
+        <View style={[styles.tools, wide && styles.toolsWide]}>
+          <SectionHeading>Explore the tools</SectionHeading>
+          <FeatureGrid />
+        </View>
+        <View style={[styles.summary, wide && styles.summaryWide]}>
+          <SavingsDashboard />
+          <Text style={[type.small, { color: colors.muted }]}>
+            UK preview. Live prices, parking coverage and checks are unavailable.
+          </Text>
+        </View>
       </View>
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { backgroundColor: '#104B39', flexDirection: 'row', alignItems: 'center', gap: 24, borderRadius: 20, overflow: 'hidden' },
-  heroCopy: { flex: 1, gap: 12 },
-  title: { color: '#FFFFFF', fontWeight: '800', letterSpacing: -1.2, maxWidth: 520 },
-  intro: { color: '#DCF3E7', fontSize: 16, lineHeight: 24, maxWidth: 460 },
-  artwork: { width: 190, height: 170, justifyContent: 'center', alignItems: 'center' },
-  ring: { position: 'absolute', width: 180, height: 180, borderRadius: 90, borderWidth: 1, borderColor: '#529A7D' },
-  innerRing: { position: 'absolute', width: 150, height: 150, borderRadius: 75, borderWidth: 1, borderColor: '#529A7D' },
-  artTile: {
-    width: 106, height: 106, borderRadius: 27, backgroundColor: '#B9EBCD',
-    alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-10deg' }],
+  hero: {
+    backgroundColor: brand.forest, borderRadius: radius.hero, overflow: 'hidden',
+    position: 'relative', justifyContent: 'center', paddingHorizontal: 19, paddingVertical: 19,
   },
-  section: { gap: 12 },
-  sectionTitle: { fontSize: 23, letterSpacing: -0.35, fontWeight: '800' },
-  savings: { borderRadius: 16, borderWidth: 1, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  icon: { borderRadius: 12, width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
-  savingsCopy: { flex: 1, gap: 3 },
-  savingsTitle: { fontSize: 17, fontWeight: '800' },
-  note: { fontSize: 14, lineHeight: 21 },
-  coverage: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  coverageText: { flex: 1 },
+  heroWide: { minHeight: 205, paddingHorizontal: 33, paddingVertical: space.xl },
+  heroText: { gap: space.sm, alignSelf: 'flex-start' },
+  heroLabel: { color: brand.champagne },
+  heroTitle: { color: forest.text, maxWidth: 610 },
+  heroDescription: { color: forest.muted, maxWidth: 315 },
+  medallion: {
+    position: 'absolute', right: -16, top: -20, opacity: 0.24, width: 128, height: 128,
+    borderWidth: 1, borderColor: brand.champagne, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center',
+  },
+  medallionWide: { right: 48, top: -30, width: 254, height: 254, opacity: 0.51 },
+  ring: {
+    width: '81%', height: '81%', borderRadius: radius.pill, borderWidth: 1,
+    borderColor: brand.champagne, justifyContent: 'center', alignItems: 'center',
+  },
+  dashboard: { gap: space.lg },
+  dashboardWide: { flexDirection: 'row', gap: space.xl, alignItems: 'flex-start' },
+  tools: { gap: space.sm },
+  toolsWide: { flex: 2, minWidth: 0 },
+  summary: { gap: space.md },
+  summaryWide: { flex: 1, minWidth: 0, paddingTop: 40 },
+  ledger: { paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.card, borderWidth: 1, gap: space.md },
+  ledgerTitle: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  metrics: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: space.sm, borderTopWidth: 1, paddingTop: space.md },
+  metric: { flexGrow: 1, flexBasis: 100, gap: space.xs },
+  savedLink: { paddingHorizontal: space.md, minHeight: 44, borderRadius: radius.control,
+    flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  savedText: { fontWeight: '700' },
 });

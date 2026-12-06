@@ -1,21 +1,30 @@
 # LowCost — UI/UX and brand design
 
-Version: 0.1 proposal | 6 December 2026
-Basis: LowCost PRD v1.0 draft. UK-first, free, guest-first, iOS/Android/web, four modules in first release. This is a design specification, not approval to implement or a production interface.
+Version: 0.4 | M1.2 identity and product design
+Basis: LowCost PRD v1.0 draft. UK-first, free, guest-first, iOS/Android/web, four modules in the first release. This revision describes the implemented preview shell and retains the planned release journeys below.
 
-## Brand
-- Display name: LowCost; proposed lowercase wordmark `lowcost.`
-- Tagline: Never pay more than you need to.
-- Proposed icon: rounded square containing an L-shaped line and an upward arrow. Original vector artwork, trademark/name checks and store icon variants are pending. No final logo asset is supplied.
-- Voice: plain British English, concise, calm, evidence-led. Avoid manipulative urgency, misleading savings and safety guarantees.
-- Light theme: primary #104B39, accent #16865B, background #F5F8F6, surface #FFFFFF, text #142A23, muted text #53675D, border #D7E2DA, warning #B45309, danger #B91C1C. Use primary dark green for filled buttons with white text; accent for non-text details or contrast-tested text. Dark theme proposed: background #101B17, surface #192822, text #F1F8F3, muted #B7C9BE, border #365047, accent #78D6A8. Validate contrast for every state, including dark mode.
-- Typography: Inter with platform system fallback; title 28–32, section 20–24, body 16, supporting 14, captions 12–14 (respect text scaling). Spacing scale 4/8/12/16/24/32; cards radius 16, controls 12; outline icons with text labels. Minimum interactive target 48 logical units where practical. Do not rely on colour alone.
+## Brand identity
+
+- **LowCost** is the display name. **Live more. Spend less.** is the in-app tagline. Use plain British English and state that the preview is free to use.
+- The original LC monogram pairs a stepped L with an open C. The LowCost wordmark is drawn as vector outlines. Use the lockup when space permits and the monogram alone for small marks and platform icons.
+- Use forest `#092B23`, champagne `#D6C49A`, warm ivory `#F7F5EF` and soft sage `#E0EACD`. Champagne is a brand detail on dark surfaces. Use the darker gold token for small gold text on ivory. Dark mode uses its own near-black green canvas, layered green surfaces, ivory text and legible tinted tool accents.
+- Editorial headings use Georgia or the platform’s serif fallback. Interface controls and body copy use the system sans serif. Respect system text scaling. Use thin dividers and restrained shadows to define groups, with larger corner radii reserved for the Home introduction.
+- `assets/brand/geometry.json` is the vector source for the app and exports. The same folder contains forest and champagne artwork, black and white variants, SVG lockups, the app icon, Android adaptive foreground/background/themed layers, favicon, and light and dark splash artwork. Run `python3 scripts/export-brand-assets.py` with `rsvg-convert` installed to regenerate the assets. Expo Go verifies the in-app identity and launch reveal. Validate system-rendered launcher and splash assets on a standalone build before release.
+
+## Asset provenance
+
+- The M1.2 LC monogram and wordmark were drawn for LowCost from custom vector paths. The launcher, favicon and splash artwork derive from that same geometry. Trademark clearance remains a separate release task.
+- `assets/savings-ribbon.jpg` is the retired M1.1 illustration generated with OpenAI ImageGen from a text brief. It is retained as a design asset and has no runtime reference. [OpenAI Terms of Use](https://openai.com/policies/row-terms-of-use/)
+- Interface icons come from Lucide React Native. The [upstream notices](LUCIDE-LICENSE.txt) cover Lucide’s ISC license and MIT-licensed Feather-derived icons. Editorial text uses platform fonts. The project ships no font files.
 
 ## Navigation and shared layout
-- Mobile tabs: Home, Explore, Saved, Settings. Feature shortcuts visible on Home; Explore lists all four modules. Feature detail screens use back navigation. No required sign-in or mandatory onboarding.
-- Desktop web: sidebar with the same destinations and all four feature links; main content maximum width around 1200 px; mobile-width browser uses compact navigation. Responsive design rather than stretching phone layouts. Keyboard navigation and focus indicators mandatory.
-- Home: wordmark, short value proposition, four equally prominent feature cards, optional local savings summary (confirmed and potential separately), coverage note. First-time empty savings state: “Start discovering ways to save.” No invented savings.
-- Saved: local products, parking and alternatives; edit/remove entries. Never save scam input by default. Settings: theme, location permission guidance, privacy, feedback, about, data sources, affiliate disclosures. Guest data local by default, no cross-device sync in v1.
+
+- Home uses a short forest masthead with the tagline and a clear free-to-use statement. The four tool links follow immediately in a two-by-two grid at standard phone sizes. Narrow or large-text layouts can switch to one column. Each tool pairs a tint with a descriptive icon and label.
+- The savings ledger is separate from the tool links. On wide screens it sits next to them. It shows “None recorded” for confirmed savings and “Unavailable” for potential savings. It displays no monetary total, chart or simulated result.
+- Mobile and compact web use a safe-area tab bar with an animated selection line. Desktop web uses a forest sidebar from 960 px. Feature screen Back actions fall back to Explore when a direct link has no in-app history.
+- Explore is a compact directory. Feature screens have an identifying hue and a separate availability panel. Saved shows its honest empty state with a route to Explore. Settings groups the session-only System, Light and Dark controls separately from static privacy and data rows. Static rows have no chevrons or disabled actions.
+- Native launch uses the branded splash configuration and a brief in-app monogram reveal. Route and card entrances use opacity or a small translation. Touch press scales and animated tab indicators are brief. Reduced motion disables the reveal, presses, entrances, and animated navigation changes. Haptics remain limited to supported native devices.
+- Retain meaningful headings, visible keyboard focus, at least 44 logical units for compact actions, and 48 where practical. All information conveyed by colour also has a text or icon equivalent.
 
 ## Screen inventory and primary journeys
 | Screen / route concept | Content and actions | PRD trace |

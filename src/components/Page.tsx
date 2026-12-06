@@ -1,11 +1,17 @@
 import type { PropsWithChildren } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useLayoutDimensions } from '@/components/useLayoutDimensions';
+import { radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/theme';
 
-export function Page({ children }: PropsWithChildren) {
+export function Page({ children, compact = false }: PropsWithChildren<{ compact?: boolean }>) {
+  const { width } = useLayoutDimensions();
+
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-      <View style={styles.content}>{children}</View>
+    <ScrollView style={styles.scroll} contentContainerStyle={[
+      styles.scrollContent, width >= 700 && styles.wideContent, compact && width < 700 && styles.compactScroll,
+    ]}>
+      <View style={[styles.content, compact && styles.compactContent]}>{children}</View>
     </ScrollView>
   );
 }
@@ -15,10 +21,28 @@ export function PageHeading({ title, description }: { title: string; description
 
   return (
     <View style={styles.heading}>
-      <Text accessibilityRole="header" role="heading" aria-level={1} style={[styles.title, { color: colors.text }]}>
+      <Text accessibilityRole="header" role="heading" aria-level={1} style={[type.title, { color: colors.text }]}>
         {title}
       </Text>
-      <Text style={[styles.body, { color: colors.muted }]}>{description}</Text>
+      <Text style={[type.body, styles.description, { color: colors.muted }]}>{description}</Text>
+    </View>
+  );
+}
+
+export function SectionHeading({ children }: PropsWithChildren) {
+  const { colors } = useTheme();
+  return (
+    <Text accessibilityRole="header" role="heading" aria-level={2} style={[type.section, { color: colors.text }]}>
+      {children}
+    </Text>
+  );
+}
+
+export function Surface({ children, style }: PropsWithChildren<{ style?: StyleProp<ViewStyle> }>) {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.surface, { backgroundColor: colors.surface, borderColor: colors.border, boxShadow: colors.cardShadow }, style]}>
+      {children}
     </View>
   );
 }
@@ -27,22 +51,23 @@ export function Notice({ title, children }: PropsWithChildren<{ title: string }>
   const { colors } = useTheme();
 
   return (
-    <View style={[styles.notice, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <Text accessibilityRole="header" role="heading" aria-level={2} style={[styles.noticeTitle, { color: colors.text }]}>
+    <Surface>
+      <Text accessibilityRole="header" role="heading" aria-level={2} style={[type.label, { color: colors.text }]}>
         {title}
       </Text>
-      <Text style={[styles.body, { color: colors.muted }]}>{children}</Text>
-    </View>
+      <Text style={[type.body, { color: colors.muted }]}>{children}</Text>
+    </Surface>
   );
 }
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  scrollContent: { paddingHorizontal: 20, paddingVertical: 24 },
-  content: { width: '100%', maxWidth: 1200, alignSelf: 'center', gap: 24 },
-  heading: { gap: 8 },
-  title: { fontSize: 32, fontWeight: '800', letterSpacing: -0.9 },
-  body: { fontSize: 16, lineHeight: 24, maxWidth: 680 },
-  notice: { gap: 6, borderWidth: 1, borderRadius: 16, padding: 18 },
-  noticeTitle: { fontSize: 17, fontWeight: '700' },
+  scrollContent: { paddingHorizontal: 18, paddingTop: 18, paddingBottom: space.xxl },
+  compactScroll: { paddingTop: 10 },
+  compactContent: { gap: space.lg },
+  wideContent: { paddingHorizontal: 36, paddingTop: space.xxl },
+  content: { width: '100%', maxWidth: 1220, alignSelf: 'center', gap: space.xl },
+  heading: { gap: space.sm, marginBottom: space.xs },
+  description: { maxWidth: 570 },
+  surface: { borderWidth: 1, borderRadius: radius.card, borderCurve: 'continuous', padding: space.xl, gap: space.sm },
 });

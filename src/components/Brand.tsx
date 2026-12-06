@@ -1,30 +1,34 @@
-import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import geometry from '../../assets/brand/geometry.json';
+import { brand } from '@/theme/tokens';
 import { useTheme } from '@/theme/theme';
 
-export function Brand() {
+export function Monogram({ size, color }: { size: number; color: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 100 100" accessible={false} aria-hidden>
+      <Path d={geometry.mark} fill={color} fillRule="evenodd" />
+    </Svg>
+  );
+}
+
+export function Brand({ inverse = false }: { inverse?: boolean }) {
   const { colors } = useTheme();
 
   return (
-    <View style={styles.brand}>
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.mark}>
-        <View style={styles.stroke} />
-        <ArrowUpRight color="#FFFFFF" size={15} style={styles.arrow} />
+    <View accessible accessibilityRole="image" accessibilityLabel="LowCost" style={styles.brand}>
+      <View style={styles.seal}>
+        <Monogram size={29} color={brand.champagne} />
       </View>
-      <Text style={[styles.wordmark, { color: colors.text }]}>
-        lowcost<Text style={{ color: colors.accent }}>.</Text>
-      </Text>
+      <Svg width={111} height={25} viewBox="0 0 180 38" accessible={false} aria-hidden>
+        <Path d={geometry.wordmark} fill={inverse ? brand.ivory : colors.text} fillRule="evenodd" />
+      </Svg>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  mark: { width: 36, height: 36, borderRadius: 11, backgroundColor: '#104B39' },
-  stroke: {
-    position: 'absolute', left: 10, top: 10, width: 14, height: 16, borderBottomWidth: 2,
-    borderLeftWidth: 2, borderColor: '#FFFFFF', borderBottomLeftRadius: 2,
-  },
-  arrow: { position: 'absolute', right: 6, top: 6 },
-  wordmark: { fontSize: 25, fontWeight: '800', letterSpacing: -1 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  seal: { width: 37, height: 37, borderRadius: 8, backgroundColor: brand.forest, borderWidth: 1,
+    borderColor: '#47614D', alignItems: 'center', justifyContent: 'center' },
 });
