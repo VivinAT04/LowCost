@@ -6,6 +6,7 @@ import Sun from 'lucide-react-native/icons/sun';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePressMotion } from '@/components/motion';
 import { Page, PageHeading, SectionHeading } from '@/components/Page';
+import { ServiceStatus } from '@/components/ServiceStatus';
 import { selectionFeedback } from '@/lib/feedback';
 import { radius, space, type } from '@/theme/tokens';
 import { themeChoices, useTheme } from '@/theme/theme';
@@ -74,6 +75,7 @@ export default function SettingsScreen() {
                     {name}
                   </Text>
                   <Text style={[type.small, { color: colors.muted }]}>{detail}</Text>
+                  {Icon === Database && <ServiceStatus />}
                 </View>
               </View>
             ))}

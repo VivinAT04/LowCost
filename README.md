@@ -1,33 +1,103 @@
 # LowCost
 
-LowCost is a cross-platform consumer application in early development. The M1 preview provides a shared shell for iOS, Android, and web using Expo SDK 58, React Native, TypeScript, and Expo Router. It includes a branded Home screen, Explore, Saved, Settings, and availability screens for BeforePay, ParkFree, NoScam, and FreeInstead. Light, Dark, and System appearance settings apply for the current session. FastAPI and PostgreSQL are planned for the backend.
+LowCost is a UK-first consumer application for iOS, Android and web. The Expo SDK 58 frontend includes BeforePay, ParkFree, NoScam and FreeInstead. M2 adds a FastAPI and PostgreSQL/PostGIS foundation. Live feature data is unavailable until approved sources are connected.
 
-## Getting started
+## Start the full app locally
 
-Use Node.js and npm. The scaffold has been verified with Node.js 26.3 and npm 11.16.
+Requirements are Node.js and npm, Python 3.13 or 3.14, and a running Docker Compose installation. M2 was verified with Python 3.14.0 and PostgreSQL 18.6 with PostGIS 3.6.4. The pinned PostGIS image uses AMD64 and runs under Docker Desktop emulation on Apple Silicon.
+
+From the repository root, install the dependencies and create local configuration:
 
 ```sh
 npm ci
-npm run web
+python3 -m venv backend/.venv
+backend/.venv/bin/python -m pip install -r backend/requirements.lock
+cp -n .env.example .env
+python3 - <<'PY'
+import os
+from pathlib import Path
+from secrets import token_urlsafe
+
+target = Path("backend/.env")
+if not target.exists():
+    contents = Path("backend/.env.example").read_text()
+    contents = contents.replace("REPLACE_OWNER_PASSWORD", token_urlsafe(32))
+    contents = contents.replace("REPLACE_APP_PASSWORD", token_urlsafe(32))
+    with os.fdopen(os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as file:
+        file.write(contents)
+PY
 ```
 
-Open the local URL printed by Expo. To start on an iOS simulator or Android emulator, configure the corresponding native development tools and run `npm run ios` or `npm run android`.
+Start the dedicated database, apply the migration as its owner and grant minimal permissions to the API runtime role:
 
-## Local checks
+```sh
+docker compose --env-file backend/.env -f backend/compose.yaml up -d --wait db
+cd backend
+.venv/bin/alembic upgrade head
+.venv/bin/python -m app.db.local
+.venv/bin/python -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers
+```
+
+In another terminal at the repository root, run `npm run web`. Use `npm run ios` or `npm run android` for a configured simulator or emulator. Settings shows API connectivity. The platform URLs in the root `.env` are public configuration. Web and the iPhone simulator use loopback. The Android emulator reaches the host using `10.0.2.2`. A physical device needs a reachable API address and suitable host binding and network policy. Only add exact local web origins to `LOWCOST_CORS_ORIGINS`. Production clients should use HTTPS.
+
+The database binds only to host loopback on port 55432 and stores data in the `lowcost-m2_lowcost_database` Docker volume. To stop it without removing its data, run `docker compose --env-file backend/.env -f backend/compose.yaml stop db` from the repository root. An existing PostgreSQL server can be used with a dedicated LowCost database, PostGIS binaries, a migration owner and a restricted runtime role. The local provisioning helper is limited to the Compose configuration.
+
+## API
+
+Interactive OpenAPI documentation is at `http://127.0.0.1:8000/docs`. Errors carry a request ID, a stable code, a safe message, and a retryable flag.
+
+| Endpoint | M2 behaviour |
+|---|---|
+| `GET /healthz` and `GET /readyz` | Process liveness and database schema readiness |
+| `GET /api/v1/coverage` | Coverage for all tools or one `module`, currently unavailable |
+| `GET /api/v1/before-pay/search` | Validated query, explicit 503 while sources are unavailable |
+| `POST /api/v1/park-free/search` | Validated destination or coordinates, offset-aware arrival and bounded stay; explicit 503 |
+| `POST /api/v1/no-scam/check-url` | Validated URL and consent, 200 inconclusive with no lookup, network fetch or raw input storage |
+| `GET /api/v1/free-instead/search` | Validated query, explicit 503 while the catalogue is unavailable |
+| `POST /api/v1/reports` | Disabled by default. Explicitly enabled development instances can return a pending receipt for a structured correction. Optional free text is discarded. |
+
+Keep both `.env` files local. Disable access logs and proxy-header trust for direct local use. Single-process rate limits are foundational controls. Configure trusted ingress, shared rate limiting, and report deletion and moderation before opening a public endpoint.
+
+## Verification
+
+From the repository root:
 
 ```sh
 npm run typecheck
 npm run build:web
+npx playwright install chromium
+npm run test:navigation
+npm audit
+npx expo install --check
 ```
 
-The web build exports static files to `dist/`. Run `npx playwright install chromium` once, then run `npm run test:navigation` to build a fresh web export and test it. If Chrome is already installed, run `LOWCOST_BROWSER_CHANNEL=chrome npm run test:navigation` to use it.
+The navigation suite builds a fresh static export. Set `LOWCOST_BROWSER_CHANNEL=chrome` to use a locally installed Chrome.
 
-Run `npm audit` to check the lockfile for known advisories and `npx expo install --check` to verify Expo dependency alignment. See the [M1 review in the Software Design Document](docs/Software-Design.md#m1-review) for verification evidence and remaining checks.
+To run backend tests, create a dedicated empty test database. Run from the repository root:
+
+```sh
+docker compose --env-file backend/.env -f backend/compose.yaml exec -T db createdb -U lowcost lowcost_test_m2
+cd backend
+.venv/bin/python - <<'PY'
+import os
+import sys
+from sqlalchemy.engine import make_url
+from app.core.config import Settings
+
+owner = make_url(Settings().migration_database_url.get_secret_value())
+os.environ["LOWCOST_TEST_DATABASE_URL"] = owner.set(database="lowcost_test_m2").render_as_string(hide_password=False)
+os.execv(sys.executable, [sys.executable, "-m", "pytest", "-q"])
+PY
+.venv/bin/alembic check
+```
+
+Create the test database once. Tests accept only a loopback target named `lowcost_test_*`, apply and reverse the application schema there, and preserve the PostGIS extension. Running `.venv/bin/python -m pytest -q` without a test DSN runs the backend suite with database tests skipped.
 
 ## Project structure
 
-- `src/app/` contains the Expo Router layout and route entry points.
-- `src/components/`, `src/navigation/`, and `src/theme/` contain the shared shell, destinations, and appearance settings.
-- `src/features/` contains screen content and `tests/` contains browser navigation tests.
-- `app.json` defines the Expo configuration for all three platforms.
-- `AGENTS.md` documents development standards and where to place feature code, shared modules, and future backend code.
+- `backend/app/` contains the FastAPI entry point, four feature modules, shared HTTP and configuration code, and database models.
+- `backend/migrations/` contains Alembic migrations. `backend/tests/` contains API and migration tests.
+- `src/services/` contains the typed API client and shared connectivity state. `src/app/` contains Expo routes.
+- `src/components/`, `src/navigation/`, and `src/theme/` contain the UI shell and design system. `tests/` contains browser navigation tests.
+
+See [M2 decisions and verification](docs/Software-Design.md#m2-foundation) and [development standards](AGENTS.md).

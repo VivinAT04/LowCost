@@ -4,6 +4,7 @@ import Info from 'lucide-react-native/icons/info';
 import { Pressable, StyleSheet, View, Text } from 'react-native';
 import { FeatureBadge } from '@/components/FeatureGrid';
 import { Page, PageHeading, Surface } from '@/components/Page';
+import { ServiceStatus } from '@/components/ServiceStatus';
 import { useLayoutDimensions } from '@/components/useLayoutDimensions';
 import { selectionFeedback } from '@/lib/feedback';
 import { type Feature } from '@/navigation/destinations';
@@ -49,6 +50,7 @@ export function FeatureScreen({ feature }: { feature: Feature }) {
               Availability
             </Text>
             <Text style={[type.body, { color: colors.muted }]}>{feature.availability}</Text>
+            <ServiceStatus module={feature.module} />
           </View>
         </Surface>
       </View>

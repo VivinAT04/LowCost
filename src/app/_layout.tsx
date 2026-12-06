@@ -3,6 +3,7 @@ import { StatusBar, View } from 'react-native';
 import { AppShell } from '@/components/AppShell';
 import { LaunchMark } from '@/components/LaunchMark';
 import { MotionProvider } from '@/components/motion';
+import { ServiceStatusProvider } from '@/services/serviceStatus';
 import { ThemeProvider, useTheme } from '@/theme/theme';
 
 function ThemedShell() {
@@ -23,7 +24,9 @@ export default function RootLayout() {
   return (
     <ThemeProvider>
       <MotionProvider>
-        <ThemedShell />
+        <ServiceStatusProvider>
+          <ThemedShell />
+        </ServiceStatusProvider>
       </MotionProvider>
     </ThemeProvider>
   );

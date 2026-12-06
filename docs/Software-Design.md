@@ -1,17 +1,17 @@
 # LowCost — Software Design Document
 
-Version 1.0 proposal | 6 December 2026
+Version 1.1 | M2 foundation
 
 ## 1. Scope and design status
 
-Basis: LowCost PRD v1.0 and UI/UX specification v0.1. Confirmed product decisions: free UK-first application, iOS/Android/web, all four modules in first public release, public repository VivinAT04/LowCost. Preserve existing Expo scaffold (`src/app`, npm lockfile, existing AGENTS.md) and independent Git repository. Web scaffold has been verified by the founder; native testing remains pending. This SDD is a proposed implementation baseline, not evidence of working integrations or permission to deploy, purchase or publish changes.
+Basis: LowCost PRD v1.0 and UI/UX specification v0.4. Confirmed product decisions: free UK-first application, iOS/Android/web, all four modules in first public release, public repository VivinAT04/LowCost. Preserve existing Expo scaffold (`src/app`, npm lockfile, existing AGENTS.md) and independent Git repository. Web scaffold has been verified by the founder; native testing remains pending. This SDD is a proposed implementation baseline, not evidence of working integrations or permission to deploy, purchase or publish changes.
 
 Design priorities: shared code, low fixed cost, no compulsory account, traceable data, honest error states, privacy by default, modularity. All four modules are developed in the same release train. UK-first does not mean nationwide data coverage; disclose actual supported regions and retailers.
 
 ## 2. Architecture and design decisions
 
 - One Expo/React Native/TypeScript client for iOS, Android and web, with Expo Router and platform-specific adapters as needed. Keep existing SDK and lockfile unless compatibility checks justify an upgrade.
-- Python FastAPI modular monolith, versioned JSON REST API; Pydantic schemas, SQLAlchemy and Alembic migrations proposed. Select a supported Python version compatible with all dependencies; check the local environment rather than assume compatibility.
+- Python FastAPI modular monolith, versioned JSON REST API; Pydantic schemas, SQLAlchemy and Alembic migrations are implemented for M2. Select a supported Python version compatible with all dependencies; check the local environment rather than assume compatibility.
 - PostgreSQL with PostGIS for spatial data. Use indexed geography points and bounded radius queries (ST_DWithin). Use managed PostgreSQL only after confirming extension support, backups and cost.
 - Guest-first: local favourites, theme and confirmed/potential savings. No user accounts or cross-device synchronisation in v1. No raw NoScam input persisted by default. Use an interchangeable local storage adapter (native AsyncStorage or equivalent; browser storage behind same interface). Never store secrets in client storage.
 - Feature services depend on repository and provider interfaces, not vendor SDKs directly. Keep provider-specific response models out of shared client contracts. Adapters can be disabled without disabling the rest of the application.
@@ -155,7 +155,7 @@ Home, Explore, Saved, Settings; shared responsive layout, accessible controls, t
 
 ## 8. Environments, delivery and operations
 
-Local: existing `npm run web`, backend bound to loopback; optional local PostgreSQL/PostGIS container or installed server (choose after environment check). Native devices need reachable development API address; do not hardcode localhost for devices. Staging: isolated database, provider test accounts if approved, restricted beta access where appropriate. Production: HTTPS web host + FastAPI host + managed PostGIS database; vendor/region/cost selection pending. Build iOS and Android with Expo-compatible tooling after actual device verification; EAS optional subject to account/limits. No automatic store submission or production deployment.
+Local: existing `npm run web`, backend bound to loopback; dedicated loopback PostgreSQL 18/PostGIS 3.6 Compose instance or a separately provisioned LowCost database. Native devices need reachable development API address; do not hardcode localhost for devices. Staging: isolated database, provider test accounts if approved, restricted beta access where appropriate. Production: HTTPS web host + FastAPI host + managed PostGIS database; vendor/region/cost selection pending. Build iOS and Android with Expo-compatible tooling after actual device verification; EAS optional subject to account/limits. No automatic store submission or production deployment.
 
 CI for pull requests: reproducible npm install, typecheck, lint, unit tests, web build, backend lint/type/test checks, migrations on disposable PostGIS instance, OpenAPI contract check, secret/dependency scans. Avoid untrusted PR access to credentials. Native smoke builds and device tests required at release milestones. Protected main branch and reviewed feature branches recommended; founder approves merges/pushes. Use immutable builds and reversible releases; test database backup restoration and migration rollbacks (or forward fixes) before production. Health checks and alerts use sanitised aggregate metrics. Document provider outage and correction procedures.
 
@@ -187,9 +187,17 @@ The implemented shell has eight routes, shared destination metadata, responsive 
 - The original M1 smoke check verified all eight screens and system dark mode in Expo Go on the iPhone 18 Pro simulator. Android device testing, native touch-navigation automation, and manual screen-reader and large-text checks remain open.
 - npm originally reported three moderate entries along the Expo fingerprint dependency chain. A scoped override pins its `minimatch` dependency to `11.0.10`. The full npm audit and Expo package check pass, and the project fingerprint stayed unchanged. Revisit the override when Expo ships a compatible patched dependency range. [Expo upstream issue](https://github.com/expo/expo/issues/52735)
 
+### M2 foundation
+
+- Implemented the FastAPI factory and independently mounted BeforePay, ParkFree, NoScam and FreeInstead routers. The public contract is generated by FastAPI. The Expo client validates the health and coverage shapes at the boundary and shares the resulting status across Settings and the four tools. Device and browser origins are configured separately via public Expo variables.
+- Local PostgreSQL 18.6 and PostGIS 3.6.4 run in the pinned AMD64 Compose image because Homebrew PostgreSQL on the development machine lacks the extension. Apple Silicon uses Docker emulation. Alembic revision `20261206_01` creates the domain tables and GiST index on `geography(Point,4326)`. Downgrade removes only LowCost tables and preserves PostGIS. The runtime role can read migration readiness and insert structured reports, with no schema creation grant. Development and test have separate databases.
+- Coverage is explicitly unavailable. Valid BeforePay, ParkFree and FreeInstead searches return 503 and NoScam returns 200 inconclusive without any outbound operation. Data-backed detail endpoints and provider integration remain later work. Reports are opt-in via configuration, store only structured corrections, discard details, and record an expiry timestamp. Moderation and expiry enforcement must be in place before public enablement.
+- Request guards enforce bounded JSON bodies, including streamed requests, exact CORS origins, and fixed-window per-client and global budgets. Limits are per process. Before adding replicas or a public ingress, configure a shared limiter, trusted-proxy policy, TLS and infrastructure logging that excludes inputs. The local Uvicorn command disables access logs and proxy-header trust. Application logs contain request ID, status and elapsed time.
+- Verification includes isolated migrations in both directions, PostGIS distance and indexing, money constraints, report storage, API validation and no outbound URL checks. Native device and release checks remain separate from the local Expo simulator smoke test. See the [setup and commands](../README.md).
+
 ## 11. Open decisions / blockers
 
-Provider access, API terms, map SDK/geocoding and tile provider, retailer coverage, parking accuracy, commercial threat intelligence costs, hosting/region, Python compatibility, final logo, trademark/domain, licence, legal notices, retention approval, store accounts and native testing remain open. The specific backend libraries and storage choices are proposed, not independently installed or tested. No real integration or profitability has been demonstrated. Confirm scope and review this SDD before implementation; M1 may proceed separately from external provider approvals when authorised.
+Provider access, API terms, map SDK/geocoding and tile provider, retailer coverage, parking accuracy, commercial threat intelligence costs, hosting/region, trademark/domain, licence, legal notices, retention approval, store accounts and native release testing remain open. Data supplier approvals and the shared ingress/rate-limit design are still required. No real integration or profitability has been demonstrated.
 
 ## 12. References (official documentation reviewed for architecture constraints)
 

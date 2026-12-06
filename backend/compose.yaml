@@ -1,0 +1,22 @@
+name: lowcost-m2
+
+services:
+  db:
+    image: postgis/postgis:18-3.6@sha256:4a43e3c3e5d55b9208240fc71db543b79c638766280c625a425bd0a2390989c4
+    platform: linux/amd64
+    environment:
+      POSTGRES_DB: lowcost_dev
+      POSTGRES_USER: lowcost
+      POSTGRES_PASSWORD: ${LOWCOST_DB_PASSWORD:?Set LOWCOST_DB_PASSWORD in backend/.env}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - lowcost_database:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lowcost -d lowcost_dev"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  lowcost_database:
