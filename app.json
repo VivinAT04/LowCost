@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "LowCost",
+    "slug": "lowcost",
+    "version": "0.1.0",
+    "platforms": ["ios", "android", "web"],
+    "scheme": "lowcost",
+    "plugins": ["expo-router"],
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    }
+  }
+}
