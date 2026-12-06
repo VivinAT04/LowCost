@@ -38,3 +38,7 @@ google-services.json
 *~
 tmp/
 .DS_Store
+
+# Browser test output
+/test-results/
+/playwright-report/

@@ -18,5 +18,5 @@
 
 - Run `npm ci` to install dependencies and `npm run web` to start the web preview.
 - Use `npm run ios` and `npm run android` with the corresponding simulator or emulator configured.
-- Run `npm run typecheck` and `npm run build:web` before handing off changes. Smoke-test changed routes and platform-specific behavior on the affected platforms.
+- Run `npm run typecheck` and `npm run build:web` before handing off changes. Run `npm run test:navigation` against the web export for navigation or shell changes. Smoke-test changed routes and platform-specific behavior on the affected platforms.
 - Get explicit owner approval before deploying, purchasing services, or pushing to GitHub.

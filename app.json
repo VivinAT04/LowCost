@@ -3,12 +3,20 @@
     "name": "LowCost",
     "slug": "lowcost",
     "version": "0.1.0",
-    "platforms": ["ios", "android", "web"],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
     "scheme": "lowcost",
-    "plugins": ["expo-router"],
+    "plugins": [
+      "expo-router",
+      "expo-system-ui"
+    ],
     "web": {
       "bundler": "metro",
       "output": "static"
-    }
+    },
+    "userInterfaceStyle": "automatic"
   }
 }

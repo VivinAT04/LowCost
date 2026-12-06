@@ -1,9 +1,23 @@
-import { Stack } from 'expo-router';
+import { Slot } from 'expo-router';
+import { StatusBar } from 'react-native';
+import { AppShell } from '@/components/AppShell';
+import { ThemeProvider, useTheme } from '@/theme/theme';
+
+function ThemedShell() {
+  const { isDark } = useTheme();
+
+  return (
+    <AppShell>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+      <Slot />
+    </AppShell>
+  );
+}
 
 export default function RootLayout() {
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="index" options={{ title: 'LowCost' }} />
-    </Stack>
+    <ThemeProvider>
+      <ThemedShell />
+    </ThemeProvider>
   );
 }
